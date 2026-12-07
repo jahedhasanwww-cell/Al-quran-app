@@ -48,14 +48,13 @@ jobs:
             echo "${NOTES}"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
-
-      - name: Sync version in pubspec.yaml and update_service.dart
+     - name: Sync version in pubspec.yaml and update_service.dart
         shell: bash
         run: |
           VER="${{ steps.meta.outputs.clean_ver }}"
           BUILD_NUM=$((GITHUB_RUN_NUMBER + 20))
           sed -i "s/^version:.*/version: ${VER}+${BUILD_NUM}/" pubspec.yaml
-          sed -i "s/currentVersion = "[^"]*"/currentVersion = "${VER}"/" lib/services/update_service.dart
+          sed -i 's/currentVersion = "[^"]*"/currentVersion = "'"${VER}"'"/' lib/services/update_service.dart
           echo "Synced version to ${VER}+${BUILD_NUM}"
 
       - name: Setup Java 17
