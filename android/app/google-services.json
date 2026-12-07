@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "250215786286",
+    "project_id": "calories-tracker-4b0bb",
+    "storage_bucket": "calories-tracker-4b0bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:250215786286:android:5bfd4a8667c71d6699bcbf",
+        "android_client_info": {
+          "package_name": "com.alquran.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "250215786286-f5u4dp3crv6i9umcpqn01aqtnfvr317m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.alquran.app",
+            "certificate_hash": "92b263090c6d34ce47e40b58064021c96e1d7896"
+          }
+        },
+        {
+          "client_id": "250215786286-tr0vsbpngskmk780svmd6pbu36dhfvkg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrFQWq-q6hDZZybgJggO_5uGQ0bOwoxhE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "250215786286-tr0vsbpngskmk780svmd6pbu36dhfvkg.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

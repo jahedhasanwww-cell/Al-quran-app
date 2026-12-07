@@ -1,0 +1,116 @@
+name: Build & Release Al-Quran APK
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+      - '*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 2.8.0 or 2.8.1)'
+        required: true
+        default: '2.8.0'
+        type: string
+      release_notes:
+        description: 'What is new in this release?'
+        required: false
+        default: 'নতুন ফিচার, পারফরম্যান্স উন্নতি ও বাগ ফিক্স যুক্ত হয়েছে।'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release version
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW_VER="${{ inputs.version }}"
+            NOTES="${{ inputs.release_notes }}"
+          else
+            RAW_VER="${GITHUB_REF_NAME}"
+            NOTES="Al-Quran App v${GITHUB_REF_NAME#v} — স্বয়ংক্রিয় রিলিজ আপডেট।"
+          fi
+          CLEAN_VER="${RAW_VER#v}"
+          echo "tag_name=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          echo "clean_ver=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          {
+            echo "notes<<EOF"
+            echo "${NOTES}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Sync version in pubspec.yaml and update_service.dart
+        shell: bash
+        run: |
+          VER="${{ steps.meta.outputs.clean_ver }}"
+          BUILD_NUM=$((GITHUB_RUN_NUMBER + 20))
+          sed -i "s/^version:.*/version: ${VER}+${BUILD_NUM}/" pubspec.yaml
+          sed -i "s/currentVersion = "[^"]*"/currentVersion = "${VER}"/" lib/services/update_service.dart
+          echo "Synced version to ${VER}+${BUILD_NUM}"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Configure Permanent Release Keystore (from GitHub Secrets)
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/al_quran_release.jks
+            ALIAS="${KEY_ALIAS:-alquran}"
+            KPASS="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            {
+              echo "storePassword=${KEYSTORE_PASSWORD}"
+              echo "keyPassword=${KPASS}"
+              echo "keyAlias=${ALIAS}"
+              echo "storeFile=al_quran_release.jks"
+            } > android/key.properties
+            echo "Permanent release keystore configured successfully."
+          else
+            echo "Notice: Keystore secrets not found. Falling back to debug signing."
+          fi
+
+      - name: Install Flutter packages
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release --android-skip-build-dependency-validation
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-quran-v${{ steps.meta.outputs.clean_ver }}-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          name: Al-Quran App v${{ steps.meta.outputs.clean_ver }}
+          body: ${{ steps.meta.outputs.notes }}
+          files: build/app/outputs/flutter-apk/app-release.apk
+          make_latest: true

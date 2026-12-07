@@ -1,0 +1,5 @@
+# Copy or generate via create_keystore.bat and keep android/key.properties & al_quran_release.jks SAFE!
+storePassword=YOUR_STORE_PASSWORD
+keyPassword=YOUR_KEY_PASSWORD
+keyAlias=alquran
+storeFile=al_quran_release.jks
