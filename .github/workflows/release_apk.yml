@@ -10,7 +10,7 @@ on:
       version:
         description: 'Release version (e.g. 2.8.0 or 2.8.1)'
         required: true
-        default: '2.8.0'
+        default: '2.8.1'
         type: string
       release_notes:
         description: 'What is new in this release?'
@@ -48,7 +48,8 @@ jobs:
             echo "${NOTES}"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
-     - name: Sync version in pubspec.yaml and update_service.dart
+
+      - name: Sync version in pubspec.yaml and update_service.dart
         shell: bash
         run: |
           VER="${{ steps.meta.outputs.clean_ver }}"
